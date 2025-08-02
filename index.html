@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASYA 跨境支付 PRO</title>
+  <style>
+    :root {
+      --china: #de2910;
+      --kazakh: #00afca;
+      --uzbek: #1eb53a;
+      --kyrgyz: #ff0000;
+      --tajik: #ffce00;
+      --turkmen: #009639;
+      --primary: #2c3e50;
+      --light: #ecf0f1;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .container {
+      max-width: 800px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+    h2, h3 {
+      margin: 15px 0;
+      color: var(--primary);
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .language-switcher, .export-btn {
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: #f0f2f5;
+      border: 1px solid #ddd;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .export-btn {
+      background: var(--kazakh);
+      color: white;
+      border: none;
+    }
+    .converter {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .converter-row {
+      display: flex;
+      align-items: center;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+    .converter input {
+      flex: 1;
+      margin: 0 10px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      min-width: 120px;
+    }
+    .history-panel {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 20px;
+      border: 1px solid #eee;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .payment-form {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .form-group {
+      margin: 12px 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    .submit-btn {
+      background: var(--china);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    .country-selector {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    .country-btn {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .country-btn.active {
+      background: var(--kazakh);
+      color: white;
+      border-color: var(--kazakh);
+    }
+    .country-btn::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .kz::before { background: var(--kazakh); }
+    .cn::before { background: var(--china); }
+    .uz::before { background: var(--uzbek); }
+    .result-message {
+      margin: 15px 0;
+      padding: 10px;
+      border-radius: 4px;
+      display: none;
+    }
+    .success {
+      background: #dff0d8;
+      color: #3c763d;
+      display: block;
+    }
+    .error {
+      background: #f2dede;
+      color: #a94442;
+      display: block;
+    }
+    @media (max-width: 480px) {
+      .toolbar {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .language-switcher, .export-btn {
+        width: 100%;
+        margin: 5px 0;
+      }
+      .converter-row {
+        flex-wrap: wrap;
+      }
+      #from-amount, #to-currency {
+        width: 100%;
+        margin: 5px 0;
+      }
+      .country-selector {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="toolbar">
+      <select class="language-switcher" id="language">
+        <option value="zh">中文</option>
+        <option value="ru">Русский</option>
+      </select>
+      <button class="export-btn" onclick="exportHistory()">📤 导出记录</button>
+    </div>
+
+    <h2 id="title">ASYA 跨境支付</h2>
+    
+    <div class="country-selector">
+      <button class="country-btn cn" data-country="中国">中国</button>
+      <button class="country-btn kz" data-country="哈萨克斯坦">哈萨克斯坦</button>
+      <button class="country-btn uz" data-country="乌兹别克斯坦">乌兹别克斯坦</button>
+    </div>
+
+    <!-- 汇率计算器 -->
+    <div class="converter">
+      <h3 id="converter-title">汇率计算器</h3>
+      <div class="converter-row">
+        <select id="from-currency">
+          <option value="CNY">CNY</option>
+          <option value="KZT">KZT</option>
+          <option value="UZS">UZS</option>
+        </select>
+        <input type="number" id="from-amount" value="100" min="0">
+        <span>→</span>
+        <select id="to-currency">
+          <option value="KZT">KZT</option>
+          <option value="UZS">UZS</option>
+          <option value="CNY">CNY</option>
+        </select>
+        <span id="to-amount" style="padding:0 10px;">0</span>
+      </div>
+      <div id="rate-info" style="font-size:13px;color:#666;"></div>
+    </div>
+
+    <!-- 支付表单 -->
+    <div class="payment-form">
+      <h3 id="payment-title">发起转账</h3>
+      <div class="form-group">
+        <label id="label-amount">转账金额</label>
+        <input type="number" id="payment-amount" min="0" placeholder="输入金额">
+      </div>
+      <div class="form-group">
+        <label id="label-from">付款人</label>
+        <input type="text" id="payer" placeholder="您的姓名">
+      </div>
+      <div class="form-group">
+        <label id="label-to">收款人</label>
+        <input type="text" id="payee" placeholder="收款人姓名">
+      </div>
+      <div class="form-group">
+        <label id="label-purpose">转账用途</label>
+        <select id="purpose">
+          <option value="personal">个人汇款</option>
+          <option value="business">商务付款</option>
+          <option value="investment">投资款</option>
+        </select>
+      </div>
+      <div class="result-message" id="payment-result"></div>
+      <button class="submit-btn" onclick="processPayment()">确认支付</button>
+    </div>
+
+    <!-- 交易历史 -->
+    <div class="history-panel" id="history">
+      <h3 id="history-title">最近交易</h3>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <script>
+    // 多语言系统
+    const translations = {
+      zh: {
+        title: "ASYA 跨境支付",
+        converterTitle: "汇率计算器",
+        historyTitle: "最近交易",
+        exportBtn: "📤 导出记录",
+        paymentTitle: "发起转账",
+        "label-amount": "转账金额",
+        "label-from": "付款人",
+        "label-to": "收款人",
+        "label-purpose": "转账用途",
+        "purpose-personal": "个人汇款",
+        "purpose-business": "商务付款",
+        "purpose-investment": "投资款",
+        success: "支付成功！",
+        error: "支付失败，请检查输入",
+        feeInfo: "手续费: ",
+        rateUpdated: "更新时间: "
+      },
+      ru: {
+        title: "ASYA Кросс-граничные платежи",
+        converterTitle: "Валютный калькулятор",
+        historyTitle: "Последние транзакции",
+        exportBtn: "📤 Экспорт истории",
+        paymentTitle: "Оформить перевод",
+        "label-amount": "Сумма перевода",
+        "label-from": "Отправитель",
+        "label-to": "Получатель",
+        "label-purpose": "Назначение перевода",
+        "purpose-personal": "Личный перевод",
+        "purpose-business": "Бизнес платеж",
+        "purpose-investment": "Инвестиции",
+        success: "Оплата прошла успешно！",
+        error: "Оплата не прошла, проверьте данные",
+        feeInfo: "Комиссия: ",
+        rateUpdated: "Время обновления: "
+      }
+    };
+
+    function updateLanguage(lang) {
+      document.getElementById("title").textContent = translations[lang].title;
+      document.getElementById("converter-title").textContent = translations[lang].converterTitle;
+      document.getElementById("history-title").textContent = translations[lang].historyTitle;
+      document.querySelector(".export-btn").textContent = translations[lang].exportBtn;
+      document.getElementById("payment-title").textContent = translations[lang].paymentTitle;
+      document.getElementById("label-amount").textContent = translations[lang]["label-amount"];
+      document.getElementById("label-from").textContent = translations[lang]["label-from"];
+      document.getElementById("label-to").textContent = translations[lang]["label-to"];
+      document.getElementById("label-purpose").textContent = translations[lang]["label-purpose"];
+      
+      // 更新下拉选项
+      const purpose = document.getElementById("purpose");
+      purpose.options[0].text = translations[lang]["purpose-personal"];
+      purpose.options[1].text = translations[lang]["purpose-business"];
+      purpose.options[2].text = translations[lang]["purpose-investment"];
+      
+      // 更新现有信息
+      updateConverter();
+    }
+
+    document.getElementById("language").addEventListener("change", (e) => {
+      updateLanguage(e.target.value);
+    });
+
+    // 汇率计算器
+    let exchangeRates = {
+      "CNY_KZT": 63.5,
+      "CNY_UZS": 1672,
+      "KZT_CNY": 1 / 63.5,
+      "KZT_UZS": 1672 / 63.5,
+      "UZS_CNY": 1 / 1672,
+      "UZS_KZT": 63.5 / 1672
+    };
+
+    // 从API获取实时汇率
+    async function fetchRates() {
+      try {
+        const res = await fetch('https://api.frankfurter.app/latest?from=CNY');
+        const data = await res.json();
+        
+        // 更新汇率（如果API返回了对应货币汇率）
+        if (data.rates.KZT) exchangeRates.CNY_KZT = data.rates.KZT;
+        if (data.rates.UZS) exchangeRates.CNY_UZS = data.rates.UZS;
+        
+        // 计算反向汇率
+        exchangeRates.KZT_CNY = 1 / exchangeRates.CNY_KZT;
+        exchangeRates.KZT_UZS = exchangeRates.CNY_UZS / exchangeRates.CNY_KZT;
+        exchangeRates.UZS_CNY = 1 / exchangeRates.CNY_UZS;
+        exchangeRates.UZS_KZT = exchangeRates.CNY_KZT / exchangeRates.CNY_UZS;
+        
+        updateConverter();
+      } catch (err) {
+        console.log("汇率更新失败，使用缓存数据");
+      }
+    }
+
+    function updateConverter() {
+      const fromCurrency = document.getElementById("from-currency").value;
+      const toCurrency = document.getElementById("to-currency").value;
+      const fromAmount = parseFloat(document.getElementById("from-amount").value) || 0;
+      
+      if (fromCurrency === toCurrency) {
+        document.getElementById("to-amount").textContent = fromAmount.toFixed(2);
+        document.getElementById("rate-info").textContent = 
+          1 ${fromCurrency} = 1 ${toCurrency} (${translations[document.getElementById("language").value].rateUpdated}${new Date().toLocaleTimeString()});
+        return;
+      }
+      
+      const rate = exchangeRates[${fromCurrency}_${toCurrency}];
+      const result = (fromAmount * rate).toFixed(2);
+      
+      document.getElementById("to-amount").textContent = result;
+      document.getElementById("rate-info").textContent = 
+        1 ${fromCurrency} = ${rate.toFixed(4)} ${toCurrency} (${translations[document.getElementById("language").value].rateUpdated}${new Date().toLocaleTimeString()});
+    }
+
+    document.getElementById("from-amount").addEventListener("input", updateConverter);
+    document.getElementById("from-currency").addEventListener("change", updateConverter);
+    document.getElementById("to-currency").addEventListener("change", updateConverter);
+
+    // 交易记录管理
+    let transactions = JSON.parse(localStorage.getItem('asyaTransactions')) || [
+      { id: 1, date: new Date().toLocaleString(), from: "张三", to: "Алишер", amount: 500, currency: "CNY", status: "success" },
+      { id: 2, date: new Date().toLocaleString(), from: "Иван", to: "李四", amount: 12000, currency: "KZT", status: "success" }
+    ];
+
+    function renderHistory() {
+      const list = document.getElementById("history-list");
+      list.innerHTML = transactions.map(t => `
+        <div style="padding:8px;border-bottom:1px solid #eee; ${t.status === 'error' ? 'color: #a94442' : ''}">
+          ${t.date} | ${t.from} → ${t.to} | ${t.amount} ${t.currency} 
+          ${t.fee ? | ${translations[document.getElementById("language").value]["feeInfo"]}${t.fee} ${t.currency} : ''}
+        </div>
+      `).join("");
+      
+      // 保存到本地存储
+      localStorage.setItem('asyaTransactions', JSON.stringify(transactions));
+    }
+
+    function exportHistory() {
+      const lang = document.getElementById("language").value;
+      const headers = lang === 'zh' ? "ID,日期,付款人,收款人,金额,货币,手续费\n" : "ID,Дата,Отправитель,Получатель,Сумма,Валюта,Комиссия\n";
+      
+      const csv = headers + transactions.map(t => 
+        ${t.id},${t.date},${t.from},${t.to},${t.amount},${t.currency},${t.fee || ''}
+      ).join("\n");
+      
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url =
